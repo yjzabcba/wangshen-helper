@@ -1,0 +1,95 @@
+{
+  "basic": {
+    "name": "张三",
+    "nameEn": "Zhang San",
+    "gender": "男",
+    "birthday": "2003-05-12",
+    "phone": "13800000000",
+    "email": "zhangsan@example.com",
+    "wechat": "zhangsan_wx",
+    "idNumber": "",
+    "nation": "汉族",
+    "political": "共青团员",
+    "hometown": "浙江杭州",
+    "hukou": "浙江省杭州市",
+    "city": "上海",
+    "address": "上海市杨浦区示例路 1 号",
+    "emergencyName": "李四",
+    "emergencyPhone": "13900000000"
+  },
+  "intention": {
+    "position": "后端开发工程师",
+    "expectCity": "上海",
+    "salary": "面议",
+    "availableDate": "2025-07",
+    "internDuration": "6 个月",
+    "source": "学校官网"
+  },
+  "education": [
+    {
+      "school": "示例大学",
+      "college": "计算机学院",
+      "major": "计算机科学与技术",
+      "degree": "硕士",
+      "studyMode": "全日制",
+      "startDate": "2025-09",
+      "endDate": "2028-06",
+      "gpa": "3.8/4.0",
+      "rank": "5/120",
+      "courses": "分布式系统、机器学习、高级算法"
+    },
+    {
+      "school": "示例理工学院",
+      "college": "信息学院",
+      "major": "软件工程",
+      "degree": "本科",
+      "studyMode": "全日制",
+      "startDate": "2021-09",
+      "endDate": "2025-06",
+      "gpa": "3.7/4.0",
+      "rank": "8/200",
+      "courses": "数据结构、操作系统、计算机网络、数据库"
+    }
+  ],
+  "experience": [
+    {
+      "company": "示例科技有限公司",
+      "department": "基础架构部",
+      "title": "后端开发实习生",
+      "startDate": "2024-06",
+      "endDate": "2024-09",
+      "desc": "负责订单服务的接口开发与性能优化，接口 P99 延迟降低 40%。"
+    }
+  ],
+  "projects": [
+    {
+      "name": "校园二手交易平台",
+      "role": "后端负责人",
+      "startDate": "2023-03",
+      "endDate": "2023-06",
+      "link": "https://github.com/example/campus-market",
+      "desc": "基于 Spring Boot + Redis 搭建，支持 2000+ 日活用户。"
+    }
+  ],
+  "awards": [
+    { "name": "全国大学生数学建模竞赛二等奖", "level": "国家级", "date": "2023-11", "desc": "" }
+  ],
+  "skills": {
+    "english": "CET-6 560",
+    "cet4": "610",
+    "cet6": "560",
+    "ielts": "",
+    "computer": "",
+    "skills": "Java / Go / MySQL / Redis / Kafka / Docker",
+    "certificates": ""
+  },
+  "self": {
+    "selfIntro": "热爱技术，有扎实的计算机基础和大型项目实习经验，沟通能力强。",
+    "hobbies": "跑步、摄影",
+    "github": "https://github.com/example"
+  },
+  "custom": [
+    { "keywords": "为什么选择|求职动机|为何加入", "answer": "贵公司的技术氛围和业务规模是我最看重的……（示例回答）" },
+    { "keywords": "职业规划|未来规划", "answer": "前两年深耕后端技术，之后向架构方向发展……（示例回答）" }
+  ]
+}

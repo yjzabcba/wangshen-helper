@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>编辑简历 · 网申助手</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>我的网申简历</h1>
+    <span class="muted">只保存在本机浏览器，不会上传</span>
+    <span class="spacer"></span>
+    <span id="status"></span>
+    <button id="import">导入 JSON</button>
+    <button id="export">导出备份</button>
+    <button id="reset" class="danger">清空</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </div>
+
+  <div class="layout">
+    <nav id="nav"></nav>
+    <main>
+      <div id="sections"></div>
+
+      <section class="sec" id="custom">
+        <div class="sec-head">
+          <div>
+            <h2>常见问答</h2>
+            <p class="muted">网申里的开放题（为什么选择我们、职业规划…）。页面上题目包含任一关键词时自动填入答案。</p>
+          </div>
+          <button data-action="add-qa">+ 添加问答</button>
+        </div>
+        <div id="qa-list"></div>
+      </section>
+
+      <section class="sec settings" id="settings">
+        <div class="sec-head"><h2>设置</h2></div>
+        <label class="check"><input type="checkbox" id="overwrite"> 填写时覆盖页面上已经有的内容（默认只填空白项）</label>
+        <p class="muted">快捷键默认 <kbd>Alt/⌥</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd>，可在 <button class="link" id="shortcuts">扩展快捷键设置</button> 里修改。</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="schema.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

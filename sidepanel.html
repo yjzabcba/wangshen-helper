@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>网申助手 · 复制面板</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="panel">
+  <div class="panel-top">
+    <div class="row">
+      <button id="fill" class="primary">一键填写当前页</button>
+      <button id="edit">编辑</button>
+    </div>
+    <input id="search" type="search" placeholder="搜索字段，如：学校、GPA">
+    <div id="result" hidden></div>
+    <p class="muted">自动填不上的（自定义下拉框、富文本框等），点下面任意一行即可复制，再粘贴到网页里。</p>
+  </div>
+  <div id="list"></div>
+  <div id="toast">已复制</div>
+
+  <script src="schema.js"></script>
+  <script src="fill.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

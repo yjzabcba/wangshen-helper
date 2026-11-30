@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>网申助手</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <header>
+    <img src="icons/icon48.png" alt="">
+    <div>
+      <h1>网申助手</h1>
+      <p id="who">读取中…</p>
+    </div>
+  </header>
+
+  <button id="fill" class="primary">一键填写当前页</button>
+  <div id="result" hidden></div>
+
+  <div class="row">
+    <button id="panel">打开复制面板</button>
+    <button id="edit">编辑简历</button>
+  </div>
+  <label class="check"><input type="checkbox" id="overwrite"> 覆盖页面上已经有的内容</label>
+  <p class="muted tip">快捷键 <kbd>Alt/⌥</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> 也能直接填写</p>
+
+  <script src="fill.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
