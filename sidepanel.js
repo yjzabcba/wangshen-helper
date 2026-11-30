@@ -16,11 +16,14 @@ function copyRow(label, value) {
   v.textContent = value;
   b.append(k, v);
   b.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(value);
-    b.classList.add('done');
+    let copied = true;
+    try { await navigator.clipboard.writeText(value); }
+    catch { copied = false; }
+    if (copied) b.classList.add('done');
     setTimeout(() => b.classList.remove('done'), 800);
     const t = $('toast');
-    t.textContent = `已复制：${label}`;
+    t.textContent = copied ? `已复制：${label}` : '复制失败，请展开内容后手动选择复制';
+    if (!copied) b.classList.add('open');
     t.classList.add('show');
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.remove('show'), 1200);
@@ -39,16 +42,19 @@ function group(title, rows) {
 }
 
 function render(p) {
+  p = self.WS_PROFILE.normalize(p);
   const list = $('list');
   list.textContent = '';
   for (const sec of S.sections) {
+    if (sec.copy === false) continue;
     const entries = sec.list ? (p[sec.id] || []) : [p[sec.id] || {}];
     entries.forEach((entry, i) => {
-      const rows = sec.fields.filter(f => clean(entry[f.key])).map(f => copyRow(f.label, clean(entry[f.key])));
+      if (['拟参与', '待核实', '待确认'].includes(entry.status)) return;
+      const rows = sec.fields.filter(f => f.copy !== false && S.isAnswer(entry[f.key])).map(f => copyRow(f.label, clean(entry[f.key])));
       if (rows.length) list.append(group(sec.list ? `${sec.title} ${i + 1}` : sec.title, rows));
     });
   }
-  const qa = (p.custom || []).filter(q => clean(q.answer))
+  const qa = (p.custom || []).filter(q => S.isAnswer(q.answer))
     .map(q => copyRow(clean(q.keywords).split(/[|,，、]/)[0] || '问答', clean(q.answer)));
   if (qa.length) list.append(group('常见问答', qa));
   if (!list.children.length) {
@@ -71,17 +77,25 @@ function applySearch() {
     }
     g.hidden = !any;
   }
+  $('no-matches').hidden = !q || [...document.querySelectorAll('.group')].some(g => !g.hidden);
 }
 
 async function load() {
-  const { profile = {} } = await chrome.storage.local.get('profile');
-  render(profile);
+  try {
+    const { profile = {} } = await chrome.storage.local.get('profile');
+    render(profile);
+  } catch { $('list').textContent = '读取简历失败，请重新打开复制面板。'; }
 }
 
 async function fillActiveTab() {
   const box = $('result');
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const button = $('fill');
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = '填写中…';
   try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab) throw new Error('没有找到可填写的标签页');
     wsRenderResult(box, await wsFillTab(tab.id));
   } catch (e) {
     const msg = wsErrorText(e);
@@ -92,15 +106,10 @@ async function fillActiveTab() {
       box.textContent = msg;
       return;
     }
-    // 侧边栏的点击不会授予 activeTab，第一次使用时需要用户授权一次
-    box.append('侧边栏需要一次性授权才能直接填写网页（也可以改用工具栏图标里的“一键填写”）。 ');
-    const btn = document.createElement('button');
-    btn.textContent = '授权并填写';
-    btn.addEventListener('click', async () => {
-      const ok = await chrome.permissions.request({ origins: ['<all_urls>'] });
-      if (ok) fillActiveTab();
-    });
-    box.append(btn);
+    box.textContent = '请先点击浏览器工具栏中的“网申助手”图标，再点“一键填写当前页”，即可取得当前页面的临时权限。复制面板仍可正常复制，无需授权所有网站。';
+  } finally {
+    button.disabled = false;
+    button.textContent = '一键填写当前页';
   }
 }
 

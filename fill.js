@@ -2,6 +2,12 @@
 
 async function wsFillTab(tabId) {
   const { profile = {}, settings = {} } = await chrome.storage.local.get(['profile', 'settings']);
+  const safeProfile = self.WS_PROFILE.normalize(profile);
+  const restricted = String(safeProfile.collection.restrictedUse || '').trim();
+  if (restricted && !['无', '不适用', '[无]', '[不适用]'].includes(restricted)) {
+    throw new Error('资料设有限定用途或尚未确认使用范围。请按当前申请核对后使用复制面板手动填写；自动填写已暂停。');
+  }
+  if (!Number.isInteger(tabId)) throw new Error('没有找到可填写的标签页');
   const files = ['schema.js', 'content.js'];
   let target = { tabId, allFrames: true };
   try {
@@ -14,9 +20,10 @@ async function wsFillTab(tabId) {
   const results = await chrome.scripting.executeScript({
     target,
     func: (p, s) => (self.__wsFill ? self.__wsFill(p, s) : null),
-    args: [profile, settings],
+    args: [self.WS_PROFILE.forFill(safeProfile), { overwrite: settings?.overwrite === true }],
   });
   const sum = { filled: 0, skipped: 0, review: [], items: [] };
+  if (!target.allFrames) sum.warnings = ['本次仅检查主页面，嵌入的 iframe 表单可能需要单独打开后填写。'];
   for (const r of results) {
     const v = r && r.result;
     if (!v) continue;
@@ -46,11 +53,14 @@ function wsRenderResult(box, r) {
   head.className = 'result-head';
   if (!r.filled && !r.review.length && !r.skipped) {
     head.textContent = '这个页面没有找到能匹配的字段。可以打开复制面板手动粘贴。';
-    box.append(head);
-    return;
-  }
-  head.textContent = `✅ 已填写 ${r.filled} 项` + (r.skipped ? `，跳过 ${r.skipped} 项已有内容` : '');
+  } else head.textContent = `✅ 已填写 ${r.filled} 项` + (r.skipped ? `，跳过 ${r.skipped} 项已有内容` : '');
   box.append(head);
+  for (const warning of r.warnings || []) {
+    const p = document.createElement('p');
+    p.className = 'result-warn';
+    p.textContent = warning;
+    box.append(p);
+  }
   if (r.review.length) {
     const t = document.createElement('div');
     t.className = 'result-warn';

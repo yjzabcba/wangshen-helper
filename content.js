@@ -119,12 +119,15 @@
     const list = [];
     const groups = new Map();
     for (const el of document.querySelectorAll(FIELD)) {
-      if (el.disabled || el.closest('[data-ws-ui]')) continue;
+      if (el.matches(':disabled') || el.closest('[inert],[data-ws-ui]')) continue;
       const type = inputType(el);
       if (type === 'radio') {
+        const owner = el.form || el.getRootNode();
+        if (!groups.has(owner)) groups.set(owner, new Map());
+        const owned = groups.get(owner);
         const key = el.name ? 'name:' + el.name : (el.closest(RADIO_GROUP) || el.closest(FORM_ITEM) || el.parentElement.parentElement || el);
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(el);
+        if (!owned.has(key)) owned.set(key, []);
+        owned.get(key).push(el);
         continue;
       }
       if (el.tagName === 'INPUT' && !TEXT_TYPES.has(type)) continue;
@@ -138,9 +141,9 @@
         placeholder: clean(el.getAttribute('placeholder')),
       });
     }
-    for (const radios of groups.values()) {
+    for (const radios of [...groups.values()].flatMap(g => [...g.values()])) {
       const box = radios.length > 1 ? commonAncestor(radios) : (radios[0].closest(FORM_ITEM) || radios[0].parentElement);
-      if (!isVisible(box)) continue;
+      if (!isVisible(box) || getComputedStyle(box).visibility === 'hidden') continue;
       list.push({ el: radios[0], box, radios, kind: 'radio', type: 'radio', label: labelFor(box, false), placeholder: '' });
     }
     return list.sort((a, b) => (a.el === b.el ? 0 : before(a.el, b.el) ? -1 : 1));
@@ -202,7 +205,9 @@
     if (!t) return [];
     const out = [];
     for (const sec of S.sections) {
+      if (sec.autoFill === false) continue;
       for (const f of sec.fields) {
+        if (f.autoFill === false) continue;
         if (f.exclude && f.exclude.some(x => t.includes(x.toLowerCase()))) continue;
         let score = 0;
         for (const a of f.aliases) {
@@ -222,7 +227,7 @@
     for (const c of cands) if (c.sec === ctx) c.score += 3;
     cands.sort((a, b) => b.score - a.score);
     const [a, b] = cands;
-    if (b && b.score === a.score && b.sec !== a.sec) return null; // 判断不了属于哪段经历，宁可不填
+    if (b && b.score === a.score && (b.sec !== a.sec || b.key !== a.key)) return null;
     return a;
   }
 
@@ -232,7 +237,7 @@
     let best = null;
     let bestLen = 0;
     for (const q of custom) {
-      if (!q || !clean(q.answer)) continue;
+      if (!q || !S.isAnswer(q.answer)) continue;
       for (const k of String(q.keywords || '').split(/[|,，、\n]+/).map(norm).filter(Boolean)) {
         if (t.includes(k) && k.length > bestLen) { best = q; bestLen = k.length; }
       }
@@ -268,8 +273,9 @@
     }
     const rt = [f.label, f.placeholder].find(t => t && RANGE_RE.test(t));
     if (rt) return rangeMatch(f, rt, ctx);
-    if (f.type === 'email') return direct('basic', 'email');
-    if (f.type === 'tel') return direct('basic', 'phone');
+    // 明确标成“推荐人邮箱”等字段，不可因 type=email/tel 而写入本人信息。
+    if (!f.label && !f.placeholder && f.type === 'email') return direct('basic', 'email');
+    if (!f.label && !f.placeholder && f.type === 'tel') return direct('basic', 'phone');
     return null;
   }
 
@@ -278,7 +284,7 @@
     if (!/^\d{4}-\d{1,2}(-\d{1,2})?$/.test(v)) return v; // “至今”等原样填
     const [y, m, d] = v.split('-').map((x, i) => (i ? x.padStart(2, '0') : x));
     const type = inputType(el);
-    if (type === 'date') return `${y}-${m}-${d || '01'}`;
+    if (type === 'date') return d ? `${y}-${m}-${d}` : v;
     if (type === 'month') return `${y}-${m}`;
     const ph = el.getAttribute('placeholder') || '';
     if (/年/.test(ph)) return d && /日/.test(ph) ? `${y}年${m}月${d}日` : `${y}年${m}月`;
@@ -293,8 +299,7 @@
     if (o === w) return 100;
     const syn = OPTION_SYNONYMS.find(g => g.some(x => norm(x) === w));
     if (syn && syn.some(x => norm(x) === o)) return 90;
-    if (o.includes(w) || w.includes(o)) return 60 - Math.abs(o.length - w.length);
-    if (syn && syn.some(x => o.includes(norm(x)))) return 40;
+    // 禁止子串匹配：male/female、全日制/非全日制、党员/预备党员会被误选。
     return 0;
   }
 
@@ -320,7 +325,7 @@
 
   function hasValue(f) {
     if (f.kind === 'radio') return f.radios.some(r => r.checked);
-    if (f.kind === 'select') return f.el.selectedIndex > 0 && f.el.value !== '';
+    if (f.kind === 'select') return f.el.selectedIndex >= 0 && f.el.value !== '';
     return clean(f.el.value) !== '';
   }
 
@@ -328,7 +333,7 @@
   function apply(f, value, def) {
     const el = f.el;
     if (f.kind === 'select') {
-      const opt = bestOption([...el.options], value, o => o.text || o.value);
+      const opt = bestOption([...el.options].filter(o => !o.disabled && !o.parentElement.disabled && o.value !== ''), value, o => o.text || o.value);
       if (!opt) return `没有找到选项“${value}”`;
       setValue(el, opt.value);
       return null;
@@ -344,24 +349,34 @@
       return null;
     }
     if (def && (def.type === 'month' || def.type === 'date')) value = formatDate(value, el);
-    if (f.type === 'number') {
-      const n = value.match(/-?\d+(\.\d+)?/);
-      if (!n) return '这里只能填数字';
-      value = n[0];
-    }
+    if (f.type === 'number' && !/^-?\d+(\.\d+)?$/.test(value.trim())) return '内容不是纯数字，请手动确认单位与格式';
+    if ((f.type === 'date' || f.type === 'month') && !/^\d{4}-\d{2}(-\d{2})?$/.test(value)) return '日期无法转换，请手动填写';
     let note = null;
     if (el.maxLength > 0 && value.length > el.maxLength) {
       value = value.slice(0, el.maxLength);
       note = `超出 ${el.maxLength} 字限制，已截断，请检查`;
     }
+    const previous = el.value;
+    // 先检查浏览器原生格式，避免非法日期把已有内容清空。
+    const probe = el.cloneNode(false);
+    probe.value = value;
+    if (!clean(probe.value) || (probe.validity && !probe.validity.valid)) return '格式不被页面接受，请手动填写';
     setValue(el, value);
-    if (!clean(el.value)) return '格式不被页面接受，请手动填写';
+    if (el.value !== value) {
+      if (!el.value) setValue(el, previous);
+      return '页面未保留填写内容，请手动确认';
+    }
     return note;
   }
 
   // ---------- 6. 标记与提示 ----------
   function mark(node, kind) {
-    if (!node.hasAttribute('data-ws-mark')) node.setAttribute('data-ws-prev-outline', node.style.outline || '');
+    if (!node.hasAttribute('data-ws-mark')) {
+      for (const prop of ['outline', 'outline-offset']) {
+        node.setAttribute(`data-ws-prev-${prop}`, node.style.getPropertyValue(prop));
+        node.setAttribute(`data-ws-priority-${prop}`, node.style.getPropertyPriority(prop));
+      }
+    }
     node.setAttribute('data-ws-mark', kind);
     node.style.setProperty('outline', `2px solid ${kind === 'ok' ? '#16a34a' : '#f59e0b'}`, 'important');
     node.style.setProperty('outline-offset', '1px');
@@ -369,10 +384,12 @@
 
   function clearMarks() {
     for (const n of document.querySelectorAll('[data-ws-mark]')) {
-      n.style.outline = n.getAttribute('data-ws-prev-outline') || '';
-      n.style.removeProperty('outline-offset');
+      for (const prop of ['outline', 'outline-offset']) {
+        n.style.setProperty(prop, n.getAttribute(`data-ws-prev-${prop}`) || '', n.getAttribute(`data-ws-priority-${prop}`) || '');
+        n.removeAttribute(`data-ws-prev-${prop}`);
+        n.removeAttribute(`data-ws-priority-${prop}`);
+      }
       n.removeAttribute('data-ws-mark');
-      n.removeAttribute('data-ws-prev-outline');
     }
   }
 
@@ -404,13 +421,62 @@
     clearMarks();
     const fields = collectFields();
     const markers = collectMarkers(fields);
-    const counts = {};
+    const resolved = new Map(fields.map(f => {
+      const ctx = contextOf(f.el, markers);
+      return [f, ctx === 'family' ? null : resolve(f, SEC[ctx] ? ctx : null, profile)];
+    }));
+    // 优先按经历容器编号，避免第一段缺少“专业”等字段时第二段错取第一条。
+    const entryRoots = new Map();
+    const sequence = new Map();
+    const listPeers = new Map();
+    for (const f of fields) {
+      const sec = resolved.get(f)?.sec;
+      if (!SEC[sec]?.list) continue;
+      if (!listPeers.has(sec)) listPeers.set(sec, []);
+      listPeers.get(sec).push(f);
+    }
+    function entryIndex(f, m) {
+      const peers = listPeers.get(m.sec);
+      let root = f.el.closest('[data-ws-entry],.entry,.block,fieldset,article,.ant-card,.el-card');
+      const hasOtherSection = node => fields.some(p => node.contains(p.el) && resolved.get(p)?.sec && resolved.get(p).sec !== m.sec);
+      // 一个大 fieldset 也可能包着多段经历，包含重复字段时继续寻找内层卡片。
+      if (root) {
+        const keys = peers.filter(p => root.contains(p.el)).map(p => resolved.get(p).key);
+        if (hasOtherSection(root) || new Set(keys).size !== keys.length) root = null;
+      }
+      if (!root) {
+        for (let n = f.el.parentElement; n && n !== document.body; n = n.parentElement) {
+          const inside = peers.filter(p => n.contains(p.el));
+          const keys = inside.map(p => resolved.get(p).key);
+          if (new Set(keys).size !== keys.length) break;
+          if (hasOtherSection(n)) break;
+          if (keys.length >= 2) root = n;
+          // 即便第一张卡片只有“学校”，仍可借相邻卡片的同类字段识别边界。
+          const siblings = [...(n.parentElement?.children || [])].filter(s => s !== n);
+          if (siblings.some(s => peers.some(p => s.contains(p.el) && keys.includes(resolved.get(p).key)))) {
+            root = n;
+            break;
+          }
+        }
+      }
+      if (!entryRoots.has(m.sec)) entryRoots.set(m.sec, new Map());
+      const roots = entryRoots.get(m.sec);
+      if (root) {
+        if (!roots.has(root)) roots.set(root, roots.size);
+        return roots.get(root);
+      }
+      if (!sequence.has(m.sec)) sequence.set(m.sec, { index: 0, keys: new Set() });
+      const seq = sequence.get(m.sec);
+      if (seq.keys.has(m.key)) { seq.index++; seq.keys.clear(); }
+      seq.keys.add(m.key);
+      return seq.index;
+    }
     const res = { filled: 0, skipped: 0, review: [], items: [] };
 
     for (const f of fields) {
       const ctx = contextOf(f.el, markers);
       if (ctx === 'family') continue;
-      let m = resolve(f, SEC[ctx] ? ctx : null, profile);
+      let m = resolved.get(f);
       if (!m) continue;
       if (ctx === 'emergency' && !m.custom) {
         const k = `${m.sec}.${m.key}`;
@@ -423,27 +489,30 @@
       if (m.custom) {
         value = m.custom.answer;
       } else if (SEC[m.sec].list) {
-        const ck = `${m.sec}.${m.key}`;
-        idx = counts[ck] = (counts[ck] ?? -1) + 1; // 同一字段第 N 次出现 → 第 N 段经历
+        idx = entryIndex(f, m);
         const entry = (profile[m.sec] || [])[idx];
+        if (entry && ['拟参与', '待核实', '待确认'].includes(entry.status)) continue;
         value = entry ? entry[m.key] : '';
       } else {
         value = (profile[m.sec] || {})[m.key];
       }
       value = value == null ? '' : String(value);
-      if (!clean(value)) continue;
+      if (!S.isAnswer(value)) continue;
 
       const name = where(m, idx);
       const box = f.box || f.el.closest(SELECT_LIKE) || f.el;
+      if (!settings.overwrite && hasValue(f)) { res.skipped++; continue; }
       if (f.manual) {
         mark(box, 'review');
         res.review.push(`${name}：下拉/选择组件，请手动选“${value.slice(0, 20)}”`);
         continue;
       }
-      if (!settings.overwrite && hasValue(f)) { res.skipped++; continue; }
-      const problem = apply(f, value, m.field);
+      const previous = f.el.value;
+      let problem;
+      try { problem = apply(f, value, m.field); }
+      catch { problem = '页面组件拒绝写入，请手动处理'; }
       // 截断这类“填了但要检查”的情况算已填写；选项没找到、格式不接受算失败
-      const failed = problem && (f.kind !== 'text' || !clean(f.el.value));
+      const failed = problem && (f.kind !== 'text' || f.el.value === previous || !clean(f.el.value));
       mark(box, problem ? 'review' : 'ok');
       if (problem) res.review.push(`${name}：${problem}`);
       if (!failed) {

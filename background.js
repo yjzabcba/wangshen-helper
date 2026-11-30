@@ -1,4 +1,8 @@
-importScripts('fill.js');
+importScripts('schema.js', 'profile.js', 'fill.js');
+
+// 注入脚本只接收本次填写的数据，无需直接读取扩展的全部本地存储。
+chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+  .catch(e => console.warn('[网申助手] 无法限制存储访问', e));
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.runtime.openOptionsPage();

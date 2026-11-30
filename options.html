@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>编辑简历 · 网申助手</title>
   <link rel="stylesheet" href="ui.css">
 </head>
@@ -10,7 +11,8 @@
     <h1>我的网申简历</h1>
     <span class="muted">只保存在本机浏览器，不会上传</span>
     <span class="spacer"></span>
-    <span id="status"></span>
+    <span id="status" role="status" aria-live="polite"></span>
+    <button id="retry" hidden>重试保存</button>
     <button id="import">导入 JSON</button>
     <button id="export">导出备份</button>
     <button id="reset" class="danger">清空</button>
@@ -20,13 +22,21 @@
   <div class="layout">
     <nav id="nav"></nav>
     <main>
+      <section id="collection-check" class="sec" aria-labelledby="collection-title">
+        <h2 id="collection-title">首次资料检查</h2>
+        <p class="muted">先完成下列 8 组资料；无相关经历可选“无”，不确定的保留“待核实”。检查不阻止保存，也不代表已满足具体岗位的申请条件。</p>
+        <p id="collection-progress" role="status" aria-live="polite">读取中…</p>
+        <ol id="collection-tasks"></ol>
+        <div id="collection-issues"></div>
+        <p class="muted">证件、详细地址、家庭、健康与专项声明等，等具体表单需要时再补充。不要记录密码、验证码、恢复码或银行卡信息。</p>
+      </section>
       <div id="sections"></div>
 
       <section class="sec" id="custom">
         <div class="sec-head">
           <div>
             <h2>常见问答</h2>
-            <p class="muted">网申里的开放题（为什么选择我们、职业规划…）。页面上题目包含任一关键词时自动填入答案。</p>
+            <p class="muted">初期可先收集真实事例与要点，不必写齐所有版本。这里只保存可复用的通用答案；公司专属题请按当前申请单独确认，避免复用上一家公司的文案。</p>
           </div>
           <button data-action="add-qa">+ 添加问答</button>
         </div>
@@ -42,6 +52,8 @@
   </div>
 
   <script src="schema.js"></script>
+  <script src="profile.js"></script>
+  <script src="collection.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

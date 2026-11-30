@@ -1,0 +1,9 @@
+{
+  "name": "wangshen-helper",
+  "version": "1.1.0",
+  "private": true,
+  "description": "网申助手的开发测试；扩展运行时不需要 npm 或第三方依赖",
+  "scripts": { "test": "node --test test/*.test.cjs" },
+  "engines": { "node": ">=22.13.0" },
+  "devDependencies": { "jsdom": "^26.1.0" }
+}

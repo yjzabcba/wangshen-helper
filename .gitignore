@@ -2,3 +2,25 @@
 *.zip
 *.crx
 *.pem
+node_modules/
+coverage/
+
+# 本地简历与个人资料（仅保留仓库公开的虚构示例）
+.env
+.env.*
+*.key
+*.p12
+*.pfx
+profile.json
+resume.json
+*简历*.json
+profiles/
+backups/
+private/
+local/
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.csv
