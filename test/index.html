@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>网申助手 · 模拟网申表单（测试用）</title>
+<style>
+  body { font: 14px/1.6 -apple-system, "PingFang SC", sans-serif; margin: 0; display: flex; }
+  .side-nav { width: 140px; padding: 20px; background: #f3f4f6; position: sticky; top: 0; height: 100vh; }
+  .side-nav a { display: block; color: #374151; text-decoration: none; padding: 4px 0; }
+  main { flex: 1; padding: 20px 40px; max-width: 760px; }
+  .el-form-item { display: flex; gap: 12px; margin: 10px 0; }
+  .el-form-item__label { width: 120px; text-align: right; }
+  .el-form-item__content { flex: 1; display: flex; gap: 8px; }
+  input, textarea, select { padding: 6px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+  .block { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 10px 0; }
+  .section-title { font-size: 18px; font-weight: 600; margin-top: 28px; }
+  table td { padding: 4px 8px; }
+  #report { position: fixed; right: 12px; bottom: 12px; width: 380px; max-height: 60vh; overflow: auto; background: #111827; color: #fff; padding: 12px; border-radius: 10px; font-size: 12px; }
+  .pass { color: #4ade80; } .fail { color: #f87171; }
+</style>
+</head>
+<body>
+<!-- 侧边导航：一串连续的区块名，不应被当作区块标题 -->
+<div class="side-nav">
+  <a href="#">基本信息</a><a href="#">求职意向</a><a href="#">教育经历</a><a href="#">实习经历</a><a href="#">项目经历</a><a href="#">自我评价</a>
+</div>
+
+<main>
+  <button id="run">运行填写测试</button>
+
+  <h2>基本信息</h2>
+  <!-- Element UI 风格 -->
+  <div class="el-form-item"><label class="el-form-item__label">* 姓名</label><div class="el-form-item__content"><input data-expect="张三"></div></div>
+  <div class="el-form-item"><label class="el-form-item__label">性别</label><div class="el-form-item__content">
+    <div class="el-radio-group" data-expect-radio="男">
+      <label class="el-radio"><input type="radio" value="1"><span class="el-radio__label">男</span></label>
+      <label class="el-radio"><input type="radio" value="2"><span class="el-radio__label">女</span></label>
+    </div></div></div>
+  <div class="el-form-item"><label class="el-form-item__label">出生日期</label><div class="el-form-item__content"><input type="date" data-expect="2003-05-12"></div></div>
+  <!-- label for -->
+  <p><label for="ph">手机号码：</label><input id="ph" data-expect="13800000000"></p>
+  <!-- 只有 placeholder -->
+  <div><input placeholder="请输入邮箱" data-expect="zhangsan@example.com"></div>
+  <!-- 原生 select，选项写法和简历不同（团员 vs 共青团员） -->
+  <p>政治面貌 <select data-expect="ty"><option value="">请选择</option><option value="dy">中共党员</option><option value="ty">团员</option><option value="qz">群众</option></select></p>
+  <!-- 表格布局 -->
+  <table><tr><td>民族</td><td><input data-expect="汉族"></td><td>籍贯</td><td><input data-expect="浙江杭州"></td></tr></table>
+  <!-- 已经有内容：默认不覆盖 -->
+  <p>微信号 <input value="已填的内容" data-expect="已填的内容"></p>
+  <!-- 组件库自定义下拉（只读）：应标橙色，不改值 -->
+  <div class="el-form-item"><label class="el-form-item__label">现居城市</label><div class="el-form-item__content"><div class="el-select"><input readonly placeholder="请选择" data-expect="" data-expect-review></div></div></div>
+
+  <div class="section-title">求职意向</div>
+  <div class="el-form-item"><label class="el-form-item__label">应聘岗位</label><div class="el-form-item__content"><input data-expect="后端开发工程师"></div></div>
+  <div class="el-form-item"><label class="el-form-item__label">期望工作地点</label><div class="el-form-item__content"><input data-expect="上海"></div></div>
+  <div class="el-form-item"><label class="el-form-item__label">最快到岗时间</label><div class="el-form-item__content"><input placeholder="YYYY/MM" data-expect="2025/07"></div></div>
+
+  <h3>教育经历</h3>
+  <div class="block">
+    <div class="el-form-item"><label class="el-form-item__label">学校名称</label><div class="el-form-item__content"><input data-expect="示例大学"></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">专业</label><div class="el-form-item__content"><input data-expect="计算机科学与技术"></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">学历</label><div class="el-form-item__content"><select data-expect="m"><option value="">请选择</option><option value="b">本科</option><option value="m">硕士研究生</option><option value="d">博士研究生</option></select></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">起止时间</label><div class="el-form-item__content"><input placeholder="开始日期" data-expect="2025-09"><span>至</span><input placeholder="结束日期" data-expect="2028-06"></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">GPA</label><div class="el-form-item__content"><input data-expect="3.8/4.0"></div></div>
+  </div>
+  <div class="block">
+    <div class="el-form-item"><label class="el-form-item__label">学校名称</label><div class="el-form-item__content"><input data-expect="示例理工学院"></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">专业</label><div class="el-form-item__content"><input data-expect="软件工程"></div></div>
+    <div class="el-form-item"><label class="el-form-item__label">学历</label><div class="el-form-item__content"><select data-expect="b"><option value="">请选择</option><option value="b">本科</option><option value="m">硕士研究生</option></select></div></div>
+    <!-- 没有 placeholder 的时间段：靠“起止时间” + 位置判断 -->
+    <div class="el-form-item"><label class="el-form-item__label">在校时间</label><div class="el-form-item__content"><input type="month" data-expect="2021-09"><span>-</span><input type="month" data-expect="2025-06"></div></div>
+  </div>
+
+  <h3>实习经历</h3>
+  <div class="block">
+    <div><input placeholder="公司名称" data-expect="示例科技有限公司"></div>
+    <p>职位 <input data-expect="后端开发实习生"></p>
+    <p>开始时间 <input data-expect="2024-06"></p>
+    <p>结束时间 <input data-expect="2024-09"></p>
+    <p>工作内容<br><textarea data-expect="负责订单服务的接口开发与性能优化，接口 P99 延迟降低 40%。"></textarea></p>
+  </div>
+  <div class="block">
+    <!-- 简历里只有一段实习：第二段应保持空白 -->
+    <div><input placeholder="公司名称" data-expect=""></div>
+  </div>
+
+  <h3>项目经历</h3>
+  <div class="block">
+    <p>项目名称 <input data-expect="校园二手交易平台"></p>
+    <p>担任角色 <input data-expect="后端负责人"></p>
+    <p>开始时间 <input placeholder="2020.01" data-expect="2023.03"></p>
+    <p>项目描述<br><textarea data-expect="基于 Spring Boot + Redis 搭建，支持 2000+ 日活用户。"></textarea></p>
+  </div>
+
+  <h3>紧急联系人</h3>
+  <p>姓名 <input data-expect="李四"></p>
+  <p>联系电话 <input data-expect="13900000000"></p>
+
+  <h3>家庭成员</h3>
+  <p>姓名 <input data-expect=""></p>
+  <p>手机 <input data-expect=""></p>
+
+  <h3>其他信息</h3>
+  <p>英语水平 <input data-expect="CET-6 560"></p>
+  <p>请谈谈你为什么选择我们公司？（500 字以内）<br><textarea data-expect="贵公司的技术氛围和业务规模是我最看重的……（示例回答）"></textarea></p>
+  <p>自我评价<br><textarea data-expect="热爱技术，有扎实的计算机基础和大型项目实习经验，沟通能力强。"></textarea></p>
+  <p>请描述一次你克服困难的经历<br><textarea data-expect=""></textarea></p>
+</main>
+
+<pre id="report">点击“运行填写测试”</pre>
+
+<script src="../schema.js"></script>
+<script src="../content.js"></script>
+<script>
+document.getElementById('run').onclick = async () => {
+  const profile = await (await fetch('../sample-profile.json')).json();
+  const result = self.__wsFill(profile, {});
+  const lines = [];
+  let pass = 0, fail = 0;
+  const ok = (good, msg) => { good ? pass++ : fail++; lines.push(`<span class="${good ? 'pass' : 'fail'}">${good ? '✓' : '✗'} ${msg}</span>`); };
+  document.querySelectorAll('[data-expect]').forEach(el => {
+    const label = (el.closest('.el-form-item, p, td, div')?.textContent || el.placeholder || '').trim().slice(0, 14);
+    ok(el.value === el.dataset.expect, `${label || el.placeholder} → "${el.value}"${el.value === el.dataset.expect ? '' : `（期望 "${el.dataset.expect}"）`}`);
+  });
+  document.querySelectorAll('[data-expect-radio]').forEach(g => {
+    const r = [...g.querySelectorAll('input')].find(i => i.checked);
+    const text = r ? r.closest('label').textContent.trim() : '';
+    ok(text === g.dataset.expectRadio, `单选 → "${text}"`);
+  });
+  document.querySelectorAll('[data-expect-review]').forEach(el => {
+    ok(el.closest('[data-ws-mark="review"]') !== null, '只读下拉框被标为需手动处理');
+  });
+  const summary = `通过 ${pass} / ${pass + fail}`;
+  document.getElementById('report').innerHTML = `<b>${summary}</b>\n` + lines.join('\n') + '\n\n结果：' + JSON.stringify(result, null, 1);
+  window.__testResult = { pass, fail, lines: lines.map(l => l.replace(/<[^>]+>/g, '')), result };
+};
+</script>
+</body>
+</html>
